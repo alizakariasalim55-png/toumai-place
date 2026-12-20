@@ -15,13 +15,12 @@ app.use(express.static('dist'));
 // ==========================================
 // PAGE D'ACCUEIL
 // ==========================================
+const dossierDist = path.join(process.cwd(), 'dist');
 
-const path = require('path');
-
-app.use(express.static(path.join(process.cwd(), 'dist')));
+app.use(express.static(dossierDist));
 
 app.get('/', (req, res) => {
-  res.sendFile(path.join(process.cwd(), 'dist', 'index.html'));
+    res.sendFile(path.join(dossierDist, 'index.html'));
 });
 
 // ==========================================
