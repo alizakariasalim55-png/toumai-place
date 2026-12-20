@@ -1,14 +1,13 @@
-
 import './style.css';
 
-const API = 'http://localhost:3000/api';
+const API = '/api';
 
 interface Chambre {
-    idCH: number;
-    numero: string;
-    type: string;
-    prix: number;
+    id_chambre: number;
+    numero_chambre: string;
+    type_chambre: string;
     description: string;
+    prix: number;
     disponibilite: string;
 }
 
@@ -32,46 +31,9 @@ if (!app) {
     throw new Error('Élément #app introuvable.');
 }
 
-let chambres: Chambre[] = [];
-
-
-function securiser(texte: unknown): string {
-    return String(texte ?? '').replace(
-        /[&<>"']/g,
-        caractere => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;'
-        })[caractere]!
-    );
-}
-
-function normaliser(texte: unknown): string {
-    return String(texte ?? '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .trim()
-        .toLowerCase();
-}
-
-function dateLocale(): string {
-    const maintenant = new Date();
-
-    const annee = maintenant.getFullYear();
-    const mois = String(maintenant.getMonth() + 1).padStart(2, '0');
-    const jour = String(maintenant.getDate()).padStart(2, '0');
-
-    return `${annee}-${mois}-${jour}`;
-}
-
-
-// STRUCTURE PRINCIPALE
 app.innerHTML = `
 <header class="navbar">
     <h2>🏨 TOUMAÏ PLACE</h2>
-
     <nav>
         <a href="#accueil">Accueil</a>
         <a href="#chambres">Nos chambres</a>
@@ -82,195 +44,125 @@ app.innerHTML = `
 </header>
 
 <main>
-
     <section class="hero" id="accueil">
-        <div class="hero-content">
-            <p>BIENVENUE CHEZ TOUMAÏ PLACE</p>
-            <h1>Votre confort,<br>notre priorité.</h1>
-            <p>
-                Découvrez nos chambres et réservez
-                votre prochain séjour en toute simplicité.
-            </p>
-            <a class="cta" href="#chambres">
-                Découvrir nos chambres
-            </a>
+        <p>BIENVENUE CHEZ TOUMAÏ PLACE</p>
+        <h1>Votre confort, notre priorité.</h1>
+        <p>Découvrez nos chambres et réservez votre prochain séjour.</p>
+        <a class="btn" href="#chambres">Découvrir nos chambres</a>
+    </section>
+
+    <section class="chambres-section" id="chambres">
+        <h2>Nos chambres</h2>
+        <p>Choisissez la chambre qui correspond à vos besoins.</p>
+        <div id="liste-chambres" class="chambres-container">
+            <p>Chargement des chambres...</p>
         </div>
     </section>
 
-    <section class="rooms" id="chambres">
-        <h2>Nos catégories de chambres</h2>
-        <p>
-            Choisissez une catégorie pour voir les chambres disponibles.
-        </p>
-
-        <div class="room-list" id="room-list">
-            Chargement des catégories...
-        </div>
-
-        <div id="chambres-categorie"></div>
-    </section>
-
-    <section class="booking" id="reservation" hidden>
-        <h2>Finaliser votre réservation</h2>
-
+    <section id="reservation" class="reservation-section" hidden>
+        <h2>Réserver une chambre</h2>
         <p id="chambre-selectionnee"></p>
 
-        <form id="booking-form">
+        <form id="form-reservation">
+            <input type="hidden" id="id_chambre" name="id_chambre">
 
-            <input type="hidden" name="id_chambre" id="id-chambre">
+            <label for="nom">Nom complet</label>
+            <input type="text" id="nom" name="nom" required>
 
-            <label>Nom complet</label>
-            <input type="text" name="nom"
-                placeholder="Votre nom complet" required>
+            <label for="email">Adresse e-mail</label>
+            <input type="email" id="email" name="email" required>
 
-            <label>Adresse e-mail</label>
-            <input type="email" name="email"
-                placeholder="Votre adresse e-mail" required>
+            <label for="telephone">Téléphone</label>
+            <input type="tel" id="telephone" name="telephone" required>
 
-            <label>Téléphone</label>
-            <input type="tel" name="telephone"
-                placeholder="Votre numéro de téléphone">
+            <label for="date_arrivee">Date d'arrivée</label>
+            <input type="date" id="date_arrivee" name="date_arrivee" required>
 
-            <label>Date d'arrivée</label>
-            <input type="date" name="date_arrivee"
-                id="date-arrivee" required>
+            <label for="date_depart">Date de départ</label>
+            <input type="date" id="date_depart" name="date_depart" required>
 
-            <label>Date de départ</label>
-            <input type="date" name="date_depart"
-                id="date-depart" required>
+            <label for="nombre_personnes">Nombre de personnes</label>
+            <input type="number" id="nombre_personnes"
+                   name="nombre_personnes" min="1" value="1" required>
 
-            <label>Nombre de personnes</label>
-            <input type="number" name="nombre_personnes"
-                min="1" value="1" required>
-
-            <label>Mode de paiement</label>
-            <select name="mode_paiement" required>
-                <option value="">Choisir un mode de paiement</option>
-                <option value="especes">Espèces</option>
-                <option value="airtel_money">Airtel Money</option>
-                <option value="moov_money">Moov Money</option>
-                <option value="carte_bancaire">Carte bancaire</option>
-            </select>
-
-            <button type="submit" id="bouton-reservation">
-                Confirmer ma réservation
+            <button type="submit" id="btn-reserver">
+                Confirmer la réservation
             </button>
         </form>
 
-        <p id="message"></p>
+        <p id="message-reservation" role="status"></p>
     </section>
-<section id="mes-reservations">
-    <h2>Mes réservations</h2>
 
-    <p>
-        Saisissez votre adresse e-mail pour retrouver
-        toutes vos réservations.
-    </p>
+    <section id="mes-reservations" class="mes-reservations-section">
+        <h2>Mes réservations</h2>
+        <p>Retrouvez vos réservations avec votre adresse e-mail.</p>
 
-    <form id="recherche-reservation">
-        <label for="email-recherche">Adresse e-mail</label>
+        <form id="form-recherche-reservations">
+            <label for="email-recherche">Votre adresse e-mail</label>
+            <input type="email" id="email-recherche"
+                   placeholder="exemple@email.com" required>
+            <button type="submit">Consulter mes réservations</button>
+        </form>
 
-        <input
-            type="email"
-            id="email-recherche"
-            name="email"
-            placeholder="Votre adresse e-mail"
-            required
-        >
-
-        <button type="submit">
-            Afficher mes réservations
-        </button>
-    </form>
-
-    <div id="resultat-reservation"></div>
-</section>
-
+        <div id="liste-reservations"></div>
+        <p id="message-recherche" role="status"></p>
+    </section>
 </main>
 
 <footer id="contact">
-    <p>© 2026 TOUMAÏ PLACE - Système de réservation d'hôtel</p>
+    <h2>TOUMAÏ PLACE</h2>
+    <p>Votre confort, notre priorité.</p>
+    <p>Contact : N'Djamena, Tchad</p>
+    <p>© ${new Date().getFullYear()} TOUMAÏ PLACE - Tous droits réservés.</p>
 </footer>
 `;
 
-// ÉLÉMENTS HTML
-const liste =
-    document.querySelector<HTMLDivElement>('#room-list')!;
+const element = <T extends HTMLElement>(id: string): T => {
+    const result = document.getElementById(id);
+    if (!result) {
+        throw new Error(`Élément introuvable : ${id}`);
+    }
+    return result as T;
+};
 
-const chambresCategorie =
-    document.querySelector<HTMLDivElement>('#chambres-categorie')!;
+const listeChambres = element<HTMLDivElement>('liste-chambres');
+const formulaireReservation = element<HTMLFormElement>('form-reservation');
+const sectionReservation = element<HTMLElement>('reservation');
+const messageReservation = element<HTMLParagraphElement>('message-reservation');
+const listeReservations = element<HTMLDivElement>('liste-reservations');
+const messageRecherche = element<HTMLParagraphElement>('message-recherche');
 
-const formulaire =
-    document.querySelector<HTMLFormElement>('#booking-form')!;
+const dateArrivee = element<HTMLInputElement>('date_arrivee');
+const dateDepart = element<HTMLInputElement>('date_depart');
 
-const sectionReservation =
-    document.querySelector<HTMLElement>('#reservation')!;
-
-const message =
-    document.querySelector<HTMLParagraphElement>('#message')!;
-
-const boutonReservation =
-    document.querySelector<HTMLButtonElement>('#bouton-reservation')!;
-
-const dateArrivee =
-    document.querySelector<HTMLInputElement>('#date-arrivee')!;
-
-const dateDepart =
-    document.querySelector<HTMLInputElement>('#date-depart')!;
-
-
-
-
-
-
-
-// GESTION DES DATES
-dateArrivee.min = dateLocale();
-dateDepart.min = dateLocale();
+const aujourdHui = new Date().toISOString().split('T')[0];
+dateArrivee.min = aujourdHui;
+dateDepart.min = aujourdHui;
 
 dateArrivee.addEventListener('change', () => {
-    dateDepart.min = dateArrivee.value;
+    dateDepart.min = dateArrivee.value || aujourdHui;
 
     if (dateDepart.value && dateDepart.value <= dateArrivee.value) {
         dateDepart.value = '';
     }
 });
 
-// CATÉGORIES
-const categories = [
-    {
-        nom: 'Standard',
-        prix: '25 000',
-        image: '/images/st.jpeg',
-        description: 'Chambre confortable et simple'
-    },
-    {
-        nom: 'Deluxe',
-        prix: '40 000',
-        image: '/images/delux.jpeg',
-        description: 'Chambre élégante et confortable'
-    },
-    {
-        nom: 'Premium',
-        prix: '65 000',
-        image: '/images/pree.jpeg',
-        description: 'Suite haut de gamme'
-    }
-];
-
-// RECONNAÎTRE LA CATÉGORIE
-function appartientCategorie(
-    chambre: Chambre,
-    categorie: string
-): boolean {
-    const type = normaliser(chambre.type);
-    const nom = normaliser(categorie);
-
-    return type.includes(nom);
+function afficherMessage(
+    cible: HTMLElement,
+    message: string,
+    erreur = false
+) {
+    cible.textContent = message;
+    cible.style.color = erreur ? '#c0392b' : '#16803c';
 }
 
-// CHARGER LES CATÉGORIES
+function formaterMontant(montant: number): string {
+    return new Intl.NumberFormat('fr-FR').format(montant) + ' FCFA';
+}
+
 async function chargerChambres(): Promise<void> {
+    listeChambres.innerHTML = '<p>Chargement des chambres...</p>';
+
     try {
         const reponse = await fetch(`${API}/chambres`);
 
@@ -278,221 +170,123 @@ async function chargerChambres(): Promise<void> {
             throw new Error('Impossible de récupérer les chambres.');
         }
 
-        const donnees: unknown = await reponse.json();
+        const chambres: Chambre[] = await reponse.json();
 
-        if (!Array.isArray(donnees)) {
-            throw new Error('Réponse incorrecte du serveur.');
+        if (!chambres.length) {
+            listeChambres.innerHTML = '<p>Aucune chambre disponible.</p>';
+            return;
         }
 
-        chambres = donnees as Chambre[];
+        listeChambres.innerHTML = '';
 
-        liste.innerHTML = categories.map(categorie => {
-            const nombre = chambres.filter(chambre =>
-                appartientCategorie(chambre, categorie.nom)
-            ).length;
+        chambres.forEach((chambre) => {
+            const carte = document.createElement('article');
+            carte.className = 'chambre-card';
 
-            const disponibles = chambres.filter(chambre =>
-                appartientCategorie(chambre, categorie.nom) &&
-                normaliser(chambre.disponibilite) === 'disponible'
-            ).length;
+            let image = '/images/st.jpeg';
 
-            return `
-                <article class="category-card">
+            const type = chambre.type_chambre.toLowerCase();
 
-                    <div class="category-image">
-                        <img
-                            src="${categorie.image}"
-                            alt="Chambres ${categorie.nom}"
-                        >
-                    </div>
+            if (type.includes('delux') || type.includes('deluxe')) {
+                image = '/images/delux.jpeg';
+            } else if (
+                type.includes('premium') ||
+                type.includes('présidentiel') ||
+                type.includes('presidentiel')
+            ) {
+                image = '/images/pree.jpeg';
+            }
 
-                    <h3>Chambres ${categorie.nom}</h3>
+            const disponible =
+                chambre.disponibilite.toLowerCase() === 'disponible';
 
-                    <p>${categorie.description}</p>
-
-                    <strong>${categorie.prix} FCFA / nuit</strong>
-
-                    <p>${disponibles} chambre(s) disponible(s)</p>
-
-                    <p>${nombre} chambre(s) au total</p>
-
-                    <button
-                        type="button"
-                        class="voir-categorie"
-                        data-categorie="${categorie.nom}"
-                    >
-                        Voir les chambres
+            carte.innerHTML = `
+                <img src="${image}" alt="Chambre ${chambre.type_chambre}">
+                <div class="chambre-info">
+                    <h3>${chambre.type_chambre}</h3>
+                    <p>${chambre.description || ''}</p>
+                    <p><strong>Numéro :</strong> ${chambre.numero_chambre}</p>
+                    <p><strong>Prix :</strong> ${formaterMontant(Number(chambre.prix))} / nuit</p>
+                    <p><strong>Disponibilité :</strong>
+                        ${disponible ? 'Disponible' : 'Indisponible'}
+                    </p>
+                    <button class="btn-reserver"
+                        ${disponible ? '' : 'disabled'}>
+                        Réserver cette chambre
                     </button>
-
-                </article>
+                </div>
             `;
-        }).join('');
 
-        // Si une catégorie était déjà ouverte, la réafficher à jour.
-        const categorieOuverte =
-            chambresCategorie.dataset.categorie;
+            const bouton = carte.querySelector<HTMLButtonElement>(
+                '.btn-reserver'
+            );
 
-        if (categorieOuverte) {
-            afficherChambresCategorie(categorieOuverte);
-        }
+            bouton?.addEventListener('click', () => {
+                element<HTMLInputElement>('id_chambre').value =
+                    String(chambre.id_chambre);
+
+                element<HTMLParagraphElement>(
+                    'chambre-selectionnee'
+                ).textContent =
+                    `Chambre sélectionnée : ${chambre.type_chambre} - ${chambre.numero_chambre}`;
+
+                sectionReservation.hidden = false;
+                sectionReservation.scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+
+            listeChambres.appendChild(carte);
+        });
 
     } catch (erreur) {
         console.error(erreur);
-        liste.innerHTML =
-            '<p>Impossible de charger les catégories. Vérifiez le serveur.</p>';
+        listeChambres.innerHTML =
+            '<p>Erreur lors du chargement des chambres. Réessayez plus tard.</p>';
     }
 }
 
-// AFFICHER LES CHAMBRES D'UNE CATÉGORIE
-function afficherChambresCategorie(nomCategorie: string): void {
-    const chambresFiltrees = chambres.filter(chambre =>
-        appartientCategorie(chambre, nomCategorie)
-    );
-
-    chambresCategorie.dataset.categorie = nomCategorie;
-
-    if (chambresFiltrees.length === 0) {
-        chambresCategorie.innerHTML = `
-            <h2>Chambres ${securiser(nomCategorie)}</h2>
-            <p>Aucune chambre enregistrée dans cette catégorie.</p>
-        `;
-        return;
-    }
-
-    chambresCategorie.innerHTML = `
-        <h2>Chambres ${securiser(nomCategorie)}</h2>
-
-        <p>Sélectionnez une chambre disponible.</p>
-
-        <div class="room-list">
-            ${chambresFiltrees.map(chambre => {
-                const disponible =
-                    normaliser(chambre.disponibilite) === 'disponible';
-
-                return `
-                    <article class="room">
-
-                        <h3>
-                            Chambre ${securiser(chambre.type)}
-                        </h3>
-
-                        <p>Numéro : ${securiser(chambre.numero)}</p>
-
-                        <p>${securiser(chambre.description)}</p>
-
-                        <strong>
-                            ${securiser(chambre.prix)} FCFA / nuit
-                        </strong>
-
-                        <p>
-                            Disponibilité :
-                            ${disponible ? 'Disponible' : 'Indisponible'}
-                        </p>
-
-                        <button
-                            type="button"
-                            class="choisir-chambre"
-                            data-id="${Number(chambre.idCH)}"
-                            ${disponible ? '' : 'disabled'}
-                        >
-                            ${disponible ? 'Réserver cette chambre' : 'Indisponible'}
-                        </button>
-
-                    </article>
-                `;
-            }).join('')}
-        </div>
-    `;
-}
-
-// CLICS SUR LES CATÉGORIES ET LES CHAMBRES
-document.addEventListener('click', event => {
-    const cible = event.target as HTMLElement;
-
-    const boutonCategorie =
-        cible.closest<HTMLButtonElement>('.voir-categorie');
-
-    if (boutonCategorie) {
-        const nomCategorie =
-            boutonCategorie.dataset.categorie || '';
-
-        afficherChambresCategorie(nomCategorie);
-
-        chambresCategorie.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
-        });
-
-        return;
-    }
-
-    const boutonChambre =
-        cible.closest<HTMLButtonElement>('.choisir-chambre');
-
-    if (!boutonChambre || boutonChambre.disabled) return;
-
-    const id = Number(boutonChambre.dataset.id);
-
-    const chambre = chambres.find(c => c.idCH === id);
-
-    if (!chambre ||
-        normaliser(chambre.disponibilite) !== 'disponible') {
-        return;
-    }
-
-    document.querySelector<HTMLInputElement>('#id-chambre')!.value =
-        String(chambre.idCH);
-
-    document.querySelector<HTMLParagraphElement>(
-        '#chambre-selectionnee'
-    )!.textContent =
-        `Chambre ${chambre.type} - N° ${chambre.numero} - ${chambre.prix} FCFA / nuit`;
-
-    message.textContent = '';
-
-    sectionReservation.hidden = false;
-
-    sectionReservation.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start'
-    });
-});
-
-// ENREGISTRER UNE RÉSERVATION
-formulaire.addEventListener('submit', async event => {
+formulaireReservation.addEventListener('submit', async (event) => {
     event.preventDefault();
 
-    message.style.color = 'red';
-    message.textContent = '';
+    const bouton = element<HTMLButtonElement>('btn-reserver');
 
-    const donnees = new FormData(formulaire);
+    const idChambre = element<HTMLInputElement>('id_chambre').value;
+    const arrivee = dateArrivee.value;
+    const depart = dateDepart.value;
 
-    const reservation = {
-        nom: String(donnees.get('nom') || '').trim(),
-        email: String(donnees.get('email') || '').trim(),
-        telephone: String(donnees.get('telephone') || '').trim(),
-        id_chambre: Number(donnees.get('id_chambre')),
-        date_arrivee: String(donnees.get('date_arrivee') || ''),
-        date_depart: String(donnees.get('date_depart') || ''),
-        nombre_personnes: Number(donnees.get('nombre_personnes') || 1),
-        mode_paiement: String(donnees.get('mode_paiement') || '')
+    if (!idChambre) {
+        afficherMessage(
+            messageReservation,
+            'Veuillez sélectionner une chambre.',
+            true
+        );
+        return;
+    }
+
+    if (arrivee < aujourdHui || depart <= arrivee) {
+        afficherMessage(
+            messageReservation,
+            'Veuillez vérifier les dates de votre séjour.',
+            true
+        );
+        return;
+    }
+
+    const donnees = {
+        id_chambre: Number(idChambre),
+        nom: element<HTMLInputElement>('nom').value.trim(),
+        email: element<HTMLInputElement>('email').value.trim(),
+        telephone: element<HTMLInputElement>('telephone').value.trim(),
+        date_arrivee: arrivee,
+        date_depart: depart,
+        nombre_personnes: Number(
+            element<HTMLInputElement>('nombre_personnes').value
+        )
     };
 
-    if (!reservation.id_chambre) {
-        message.textContent = 'Veuillez choisir une chambre.';
-        return;
-    }
-
-    if (
-        reservation.date_arrivee < dateLocale() ||
-        reservation.date_depart <= reservation.date_arrivee
-    ) {
-        message.textContent = 'Veuillez vérifier les dates.';
-        return;
-    }
-
-    boutonReservation.disabled = true;
-    boutonReservation.textContent = 'Enregistrement...';
+    bouton.disabled = true;
+    bouton.textContent = 'Enregistrement...';
 
     try {
         const reponse = await fetch(`${API}/reservations`, {
@@ -500,134 +294,57 @@ formulaire.addEventListener('submit', async event => {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify(reservation)
+            body: JSON.stringify(donnees)
         });
 
         const resultat = await reponse.json();
 
         if (!reponse.ok) {
             throw new Error(
-                resultat.message || 'Erreur lors de la réservation.'
+                resultat.message || 'La réservation a échoué.'
             );
         }
 
-        const reference =
-            resultat.reservation?.id_reservation;
+        afficherMessage(
+            messageReservation,
+            `Réservation enregistrée avec succès. Référence : ${
+                resultat.id_reservation ?? resultat.reference ?? ''
+            }`
+        );
 
-        const montant =
-            resultat.reservation?.montant_total;
-
-        message.style.color = 'green';
-
-        message.textContent =
-            `Réservation enregistrée ! Votre référence est ${reference}. ` +
-            `Montant total : ${montant} FCFA. ` +
-            `Conservez cette référence pour retrouver votre réservation.`;
-
-        formulaire.reset();
-
-        document.querySelector<HTMLInputElement>(
-            '#id-chambre'
-        )!.value = '';
-
-        dateArrivee.min = dateLocale();
-        dateDepart.min = dateLocale();
+        formulaireReservation.reset();
+        sectionReservation.hidden = true;
 
         await chargerChambres();
 
     } catch (erreur) {
-        message.style.color = 'red';
-
-        message.textContent =
+        afficherMessage(
+            messageReservation,
             erreur instanceof Error
                 ? erreur.message
-                : 'Erreur lors de la réservation.';
-
-        console.error(erreur);
-
+                : 'Une erreur est survenue.',
+            true
+        );
     } finally {
-        boutonReservation.disabled = false;
-        boutonReservation.textContent = 'Confirmer ma réservation';
+        bouton.disabled = false;
+        bouton.textContent = 'Confirmer la réservation';
     }
 });
 
-interface ReservationClient {
-    id_reservation: number;
-    nom_client: string;
-    email: string;
-    telephone: string;
-   
-    type_chambre: string;
-    date_arrivee: string;
-    date_depart: string;
-    nombre_personnes: number;
-    montant_total: number;
-    statut: string;
-}
+formulaireReservation.addEventListener('reset', () => {
+    element<HTMLInputElement>('id_chambre').value = '';
+});
 
-let emailClientReservations = '';
+element<HTMLFormElement>(
+    'form-recherche-reservations'
+).addEventListener('submit', async (event) => {
+    event.preventDefault();
 
-const rechercheForm = document.querySelector<HTMLFormElement>(
-    '#recherche-reservation'
-);
+    const email = element<HTMLInputElement>('email-recherche')
+        .value.trim();
 
-const resultatReservations = document.querySelector<HTMLDivElement>(
-    '#resultat-reservation'
-);
-
-function afficherMesReservations(reservations: ReservationClient[]) {
-    if (!resultatReservations) return;
-
-    if (reservations.length === 0) {
-        resultatReservations.innerHTML = `
-            <p class="erreur-reservation">
-                Aucune réservation trouvée pour cette adresse e-mail.
-            </p>
-        `;
-        return;
-    }
-
-    resultatReservations.innerHTML = reservations.map(r => {
-        const dateArrivee = new Date(r.date_arrivee).toLocaleDateString('fr-FR');
-        const dateDepart = new Date(r.date_depart).toLocaleDateString('fr-FR');
-
-        const peutAnnuler = ['en_attente', 'confirmee'].includes(
-            String(r.statut).toLowerCase()
-        );
-
-        return `
-            <article class="reservation-client">
-                <h3>Réservation N° ${r.id_reservation}</h3>
-
-                <p><strong>Chambre :</strong> ${r.numero_chambre}</p>
-                <p><strong>Type :</strong> ${r.type_chambre}</p>
-                <p><strong>Arrivée :</strong> ${dateArrivee}</p>
-                <p><strong>Départ :</strong> ${dateDepart}</p>
-                <p><strong>Personnes :</strong> ${r.nombre_personnes}</p>
-                <p><strong>Montant :</strong>
-                    ${Number(r.montant_total).toLocaleString('fr-FR')} FCFA
-                </p>
-                <p><strong>Statut :</strong> ${r.statut}</p>
-
-                ${
-                    peutAnnuler
-                    ? `<button
-                        type="button"
-                        class="btn-annuler"
-                        data-reference="${r.id_reservation}">
-                        Annuler cette réservation
-                    </button>`
-                    : ''
-                }
-            </article>
-        `;
-    }).join('');
-}
-
-async function chargerMesReservations(email: string) {
-    if (!resultatReservations) return;
-
-    resultatReservations.innerHTML = '<p>Chargement...</p>';
+    messageRecherche.textContent = 'Recherche en cours...';
+    listeReservations.innerHTML = '';
 
     try {
         const reponse = await fetch(
@@ -643,91 +360,115 @@ async function chargerMesReservations(email: string) {
 
         const resultat = await reponse.json();
 
-        if (!reponse.ok || !resultat.success) {
-            throw new Error(resultat.message || 'Erreur de consultation.');
+        if (!reponse.ok) {
+            throw new Error(
+                resultat.message || 'Recherche impossible.'
+            );
         }
 
-        afficherMesReservations(resultat.reservations);
+        const reservations: ReservationClient[] =
+            Array.isArray(resultat)
+                ? resultat
+                : resultat.reservations || [];
 
-    } catch (erreur) {
-        resultatReservations.innerHTML = `
-            <p class="erreur-reservation">
-                ${erreur instanceof Error ? erreur.message : 'Une erreur est survenue.'}
-            </p>
-        `;
-    }
-}
-
-rechercheForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-
-    const champEmail = document.querySelector<HTMLInputElement>(
-        '#email-recherche'
-    );
-
-    const email = champEmail?.value.trim();
-
-    if (!email) return;
-
-    emailClientReservations = email;
-
-    await chargerMesReservations(emailClientReservations);
-});
-
-resultatReservations?.addEventListener('click', async (event) => {
-    const cible = event.target as HTMLElement;
-    const bouton = cible.closest<HTMLButtonElement>('.btn-annuler');
-
-    if (!bouton) return;
-
-    const reference = Number(bouton.dataset.reference);
-
-    if (!reference || !emailClientReservations) return;
-
-    const confirmation = confirm(
-        `Voulez-vous vraiment annuler la réservation N° ${reference} ?`
-    );
-
-    if (!confirmation) return;
-
-    bouton.disabled = true;
-    bouton.textContent = 'Annulation...';
-
-    try {
-        const reponse = await fetch(
-            `${API}/reservations/annuler`,
-            {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    reference,
-                    email: emailClientReservations
-                })
-            }
-        );
-
-        const resultat = await reponse.json();
-
-        if (!reponse.ok || !resultat.success) {
-            throw new Error(resultat.message || 'Impossible d’annuler.');
+        if (!reservations.length) {
+            afficherMessage(
+                messageRecherche,
+                'Aucune réservation trouvée.',
+                true
+            );
+            return;
         }
 
-        alert('Votre réservation a été annulée.');
+        messageRecherche.textContent = '';
 
-        await chargerMesReservations(emailClientReservations);
+        reservations.forEach((reservation) => {
+            const carte = document.createElement('article');
+            carte.className = 'reservation-card';
+
+            carte.innerHTML = `
+                <h3>Réservation #${reservation.id_reservation}</h3>
+                <p><strong>Chambre :</strong> ${reservation.numero_chambre}</p>
+                <p><strong>Type :</strong> ${reservation.type_chambre}</p>
+                <p><strong>Arrivée :</strong> ${reservation.date_arrivee}</p>
+                <p><strong>Départ :</strong> ${reservation.date_depart}</p>
+                <p><strong>Personnes :</strong> ${reservation.nombre_personnes}</p>
+                <p><strong>Montant :</strong> ${formaterMontant(Number(reservation.montant_total))}</p>
+                <p><strong>Statut :</strong> ${reservation.statut}</p>
+                <button class="btn-annuler">Annuler la réservation</button>
+            `;
+
+            const boutonAnnuler =
+                carte.querySelector<HTMLButtonElement>('.btn-annuler');
+
+            boutonAnnuler?.addEventListener('click', async () => {
+                const confirmation = window.confirm(
+                    'Voulez-vous vraiment annuler cette réservation ?'
+                );
+
+                if (!confirmation) return;
+
+                boutonAnnuler.disabled = true;
+
+                try {
+                    const annulation = await fetch(
+                        `${API}/reservations/annuler`,
+                        {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                id_reservation: reservation.id_reservation,
+                                email
+                            })
+                        }
+                    );
+
+                    const resultatAnnulation = await annulation.json();
+
+                    if (!annulation.ok) {
+                        throw new Error(
+                            resultatAnnulation.message ||
+                            'Impossible d’annuler cette réservation.'
+                        );
+                    }
+
+                    afficherMessage(
+                        messageRecherche,
+                        'Réservation annulée avec succès.'
+                    );
+
+                    element<HTMLFormElement>(
+                        'form-recherche-reservations'
+                    ).requestSubmit();
+
+                    await chargerChambres();
+
+                } catch (erreur) {
+                    afficherMessage(
+                        messageRecherche,
+                        erreur instanceof Error
+                            ? erreur.message
+                            : 'Erreur lors de l’annulation.',
+                        true
+                    );
+                    boutonAnnuler.disabled = false;
+                }
+            });
+
+            listeReservations.appendChild(carte);
+        });
 
     } catch (erreur) {
-        alert(
+        afficherMessage(
+            messageRecherche,
             erreur instanceof Error
                 ? erreur.message
-                : 'Une erreur est survenue.'
+                : 'Erreur lors de la recherche.',
+            true
         );
-
-        bouton.disabled = false;
-        bouton.textContent = 'Annuler cette réservation';
     }
 });
-// DÉMARRAGE
+
 chargerChambres();
