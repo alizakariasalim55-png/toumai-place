@@ -1,0 +1,619 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  color: #263238;
+  background: #f7f8fa;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 7%;
+  background: white;
+  box-shadow: 0 2px 10px #00000010;
+}
+
+.navbar h2 {
+  color: #164e63;
+}
+
+nav {
+  display: flex;
+  gap: 25px;
+}
+
+nav a {
+  text-decoration: none;
+  color: #333;
+  font-weight: bold;
+}
+
+.login {
+  background: #164e63;
+  color: white;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.hero {
+  min-height: 480px;
+  display: flex;
+  align-items: center;
+  padding: 60px 8%;
+  color: white;
+  background:
+    linear-gradient(90deg, #102f40e8, #102f4060),
+    url("https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1600")
+    center/cover;
+}
+
+.hero-content {
+  max-width: 600px;
+}
+
+.hero-content p {
+  margin-bottom: 20px;
+  line-height: 1.7;
+}
+
+.hero h1 {
+  font-size: 52px;
+  margin-bottom: 20px;
+}
+
+.cta {
+  display: inline-block;
+  margin-top: 20px;
+  background: #d6a84f;
+  color: white;
+  padding: 15px 25px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.rooms {
+  padding: 70px 7%;
+  text-align: center;
+}
+
+.rooms h2,
+.booking h2 {
+  font-size: 32px;
+  margin-bottom: 15px;
+  color: #164e63;
+}
+
+.room-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+  margin-top: 35px;
+}
+
+.room {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px #00000010;
+}
+
+.room-image {
+  background: #e8f0f2;
+  padding: 35px;
+  font-size: 55px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.room h3 {
+  margin-bottom: 12px;
+}
+
+.room p {
+  color: #666;
+  margin-bottom: 15px;
+}
+
+.room strong {
+  display: block;
+  color: #164e63;
+  margin-bottom: 20px;
+}
+
+.room a {
+  display: inline-block;
+  background: #164e63;
+  color: white;
+  padding: 12px 25px;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.booking {
+  background: #eaf1f3;
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.booking form {
+  max-width: 500px;
+  margin: 30px auto;
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.booking label {
+  display: block;
+  margin: 15px 0 8px;
+  font-weight: bold;
+}
+
+.booking input,
+.booking select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.booking button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 25px;
+  background: #164e63;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#message {
+  color: #167344;
+  font-weight: bold;
+}
+
+footer {
+  background: #102f40;
+  color: white;
+  text-align: center;
+  padding: 25px;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+
+  nav {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .hero h1 {
+    font-size: 36px;
+  }
+
+  .room-list {
+    grid-template-columns: 1fr;
+  }
+}
+/* ===== FORMULAIRE MODERNE TOUMAI PLACE ===== */
+
+.booking {
+    padding: 80px 20px;
+    background: #f4f7f6;
+    text-align: center;
+}
+
+.booking h2 {
+    color: #123b3d;
+    font-size: 32px;
+    margin-bottom: 30px;
+}
+
+#booking-form {
+    max-width: 650px;
+    margin: 0 auto;
+    padding: 35px;
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.08);
+    text-align: left;
+}
+
+#booking-form label {
+    display: block;
+    margin: 18px 0 8px;
+    color: #263b3b;
+    font-weight: 600;
+}
+
+#booking-form input,
+#booking-form select {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid #dce5e3;
+    border-radius: 10px;
+    background: #f9fbfa;
+    font-size: 15px;
+    box-sizing: border-box;
+    transition: 0.3s;
+}
+
+#booking-form input:focus,
+#booking-form select:focus {
+    outline: none;
+    border-color: #167c78;
+    box-shadow: 0 0 0 3px rgba(22,124,120,0.12);
+    background: white;
+}
+
+#booking-form button {
+    width: 100%;
+    padding: 16px;
+    margin-top: 25px;
+    border: none;
+    border-radius: 10px;
+    background: #123b3d;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+#booking-form button:hover {
+    background: #167c78;
+    transform: translateY(-2px);
+}
+
+#message {
+    margin: 25px auto 0;
+    color: #167c44;
+    font-weight: bold;
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+    .booking {
+        padding: 45px 15px;
+    }
+
+    #booking-form {
+        padding: 22px;
+    }
+
+    .booking h2 {
+        font-size: 25px;
+    }
+}
+/* ===== GESTION DES RESERVATIONS ===== */
+
+.admin {
+    width: 95%;
+    margin: 70px auto;
+    padding: 30px;
+    background: #ffffff;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+.admin h2 {
+    text-align: center;
+    color: #123b35;
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.admin p {
+    text-align: center;
+    color: #666;
+    margin-bottom: 20px;
+}
+
+#actualiser-reservations {
+    display: block;
+    margin: 20px auto;
+    padding: 12px 25px;
+    background: #087f70;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+#actualiser-reservations:hover {
+    background: #075c51;
+}
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 25px;
+}
+
+.reservation-table {
+    width: 100%;
+    min-width: 1100px;
+    border-collapse: collapse;
+    background: white;
+}
+
+.reservation-table thead {
+    background: #123b35;
+    color: white;
+}
+
+.reservation-table th,
+.reservation-table td {
+    padding: 15px 18px;
+    text-align: left;
+    border: 1px solid #e5e5e5;
+    white-space: nowrap;
+}
+
+.reservation-table th {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.reservation-table td {
+    font-size: 13px;
+    color: #333;
+}
+
+.reservation-table tbody tr:nth-child(even) {
+    background: #f2f7f5;
+}
+
+.reservation-table tbody tr:hover {
+    background: #e1f2ed;
+}
+
+.reservation-table tbody tr:last-child td {
+    border-bottom: 2px solid #123b35;
+}
+
+/* Adaptation aux téléphones */
+
+@media (max-width: 768px) {
+    .admin {
+        width: 95%;
+        padding: 15px;
+    }
+
+    .admin h2 {
+        font-size: 22px;
+    }
+
+    .reservation-table {
+        min-width: 1100px;
+    }
+}
+[hidden] {
+    display: none !important;
+}
+
+/* Connexion administrateur */
+
+#connexion-admin {
+    max-width: 500px;
+    margin: 40px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+#connexion-admin form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#connexion-admin input {
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 7px;
+}
+
+#connexion-admin button,
+#deconnexion-admin {
+    padding: 13px;
+    background: #123b35;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+#tableau-admin {
+    width: 95%;
+    margin: 40px auto;
+}
+#mes-reservations {
+    max-width: 850px;
+    margin: 50px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 15px;
+}
+
+#recherche-reservation {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+#recherche-reservation input {
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+
+.reservation-client {
+    margin-top: 25px;
+    padding: 25px;
+    background: #f5f8f7;
+    border-radius: 12px;
+}
+
+.btn-annuler {
+    background: #c62828;
+    color: white;
+    padding: 13px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.btn-annuler:hover {
+    background: #991b1b;
+}
+
+.erreur-reservation {
+    color: red;
+    margin-top: 15px;
+}
+/* Images des chambres TOUMAÏ PLACE */
+.room-image {
+    width: 100%;
+    height: 120px;
+    overflow: hidden;
+    border-radius: 10px;
+    margin-bottom: 12px;
+}
+
+.room-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+/* Masquer réellement les sections cachées */
+[hidden] {
+    display: none !important;
+}
+/* Respecter les sections masquées */
+[hidden] {
+    display: none !important;
+}
+
+.category-card {
+    background: white;
+    border-radius: 15px;
+    padding: 18px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    overflow: hidden;
+}
+
+.category-image {
+    width: 100%;
+    height: 190px;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.category-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.category-card h3 {
+    margin-top: 15px;
+}
+
+.category-card button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 7px;
+    background: #123b46;
+    color: white;
+    cursor: pointer;
+}
+[hidden] {
+    display: none !important;
+}
+
+#room-list,
+#chambres-categorie .room-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.category-card,
+#chambres-categorie .room,
+.reservation-client {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+    text-align: center;
+}
+
+.category-image {
+    width: 100%;
+    height: 145px;
+    overflow: hidden;
+    border-radius: 10px;
+}
+
+.category-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#chambres-categorie {
+    margin-top: 35px;
+}
+
+.reservation-client {
+    margin-top: 25px;
+    text-align: left;
+}
+
+.btn-annuler {
+    background: #b83232;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.erreur-reservation {
+    color: #b83232;
+}
+
+.message-succes {
+    color: green;
+    font-weight: bold;
+}
+
+@media (max-width: 768px) {
+    #room-list,
+    #chambres-categorie .room-list {
+        grid-template-columns: 1fr;
+    }
+}
