@@ -16,8 +16,12 @@ app.use(express.static('public'));
 // PAGE D'ACCUEIL
 // ==========================================
 
+const path = require('path');
+
+app.use(express.static(path.join(process.cwd(), 'dist')));
+
 app.get('/', (req, res) => {
-    res.sendFile(process.cwd() + '/public/index.html');
+  res.sendFile(path.join(process.cwd(), 'dist', 'index.html'));
 });
 
 // ==========================================
