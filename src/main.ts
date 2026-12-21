@@ -122,7 +122,7 @@ const element = <T extends HTMLElement>(id: string): T => {
     const result = document.getElementById(id);
 
     if (!result) {
-        throw new Error(\`Élément introuvable : \${id}\`);
+        throw new Error(`Élément introuvable : ${id}`);
     }
 
     return result as T;
