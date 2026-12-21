@@ -2,7 +2,7 @@ import './style.css';
 
 const API = '/api';
 
-// Correspondance avec les colonnes de la table chambres Railway.
+// Données retournées par l'API Railway.
 interface Chambre {
     idCH: number;
     numero: string;
@@ -32,6 +32,7 @@ if (!app) {
     throw new Error('Élément #app introuvable.');
 }
 
+// STRUCTURE HTML
 app.innerHTML = `
 <header class="navbar">
     <h2>🏨 TOUMAÏ PLACE</h2>
@@ -118,43 +119,42 @@ app.innerHTML = `
 </footer>
 `;
 
-const element = <T extends HTMLElement>(id: string): T => {
-    const result = document.getElementById(id);
+// RÉCUPÉRATION DES ÉLÉMENTS HTML
+function element<T extends HTMLElement>(id: string): T {
+    const resultat = document.getElementById(id);
 
-    if (!result) {
+    if (!resultat) {
         throw new Error(`Élément introuvable : ${id}`);
     }
 
-    return result as T;
-};
+    return resultat as T;
+}
 
-const listeChambres = element<HTMLDivElement>('liste-chambres');
+const listeChambres =
+    element<HTMLDivElement>('liste-chambres');
+
 const formulaireReservation =
     element<HTMLFormElement>('form-reservation');
-const sectionReservation = element<HTMLElement>('reservation');
+
+const sectionReservation =
+    element<HTMLElement>('reservation');
+
 const messageReservation =
     element<HTMLParagraphElement>('message-reservation');
+
 const listeReservations =
     element<HTMLDivElement>('liste-reservations');
+
 const messageRecherche =
     element<HTMLParagraphElement>('message-recherche');
 
-const dateArrivee = element<HTMLInputElement>('date_arrivee');
-const dateDepart = element<HTMLInputElement>('date_depart');
+const dateArrivee =
+    element<HTMLInputElement>('date_arrivee');
 
-const aujourdHui = new Date().toISOString().split('T')[0];
+const dateDepart =
+    element<HTMLInputElement>('date_depart');
 
-dateArrivee.min = aujourdHui;
-dateDepart.min = aujourdHui;
-
-dateArrivee.addEventListener('change', () => {
-    dateDepart.min = dateArrivee.value || aujourdHui;
-
-    if (dateDepart.value && dateDepart.value <= dateArrivee.value) {
-        dateDepart.value = '';
-    }
-});
-
+// OUTILS
 function afficherMessage(
     cible: HTMLElement,
     message: string,
@@ -168,18 +168,64 @@ function formaterMontant(montant: number): string {
     return new Intl.NumberFormat('fr-FR').format(montant) + ' FCFA';
 }
 
+function echapperHTML(valeur: unknown): string {
+    return String(valeur ?? '').replace(/[&<>"']/g, caractere => {
+        const caracteres: Record<string, string> = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        };
+
+        return caracteres[caractere];
+    });
+}
+
+async function lireReponse(reponse: Response): Promise<any> {
+    const texte = await reponse.text();
+
+    try {
+        return texte ? JSON.parse(texte) : {};
+    } catch {
+        throw new Error('Le serveur a retourné une réponse invalide.');
+    }
+}
+
+// GESTION DES DATES
+const aujourdHui = new Date();
+const dateLocale = [
+    aujourdHui.getFullYear(),
+    String(aujourdHui.getMonth() + 1).padStart(2, '0'),
+    String(aujourdHui.getDate()).padStart(2, '0')
+].join('-');
+
+dateArrivee.min = dateLocale;
+dateDepart.min = dateLocale;
+
+dateArrivee.addEventListener('change', () => {
+    dateDepart.min = dateArrivee.value || dateLocale;
+
+    if (dateDepart.value && dateDepart.value <= dateArrivee.value) {
+        dateDepart.value = '';
+    }
+});
+
 // CHARGEMENT DES CHAMBRES
 async function chargerChambres(): Promise<void> {
     listeChambres.innerHTML = '<p>Chargement des chambres...</p>';
 
     try {
-        const reponse = await fetch(`\${API}/chambres\`);
+        const reponse = await fetch(`${API}/chambres`);
+        const chambres: Chambre[] = await lireReponse(reponse);
 
         if (!reponse.ok) {
-            throw new Error('Impossible de récupérer les chambres.');
+            throw new Error(
+                chambres && (chambres as any).message
+                    ? (chambres as any).message
+                    : 'Impossible de récupérer les chambres.'
+            );
         }
-
-        const chambres: Chambre[] = await reponse.json();
 
         if (!Array.isArray(chambres) || chambres.length === 0) {
             listeChambres.innerHTML =
@@ -189,11 +235,12 @@ async function chargerChambres(): Promise<void> {
 
         listeChambres.innerHTML = '';
 
-        chambres.forEach((chambre) => {
+        chambres.forEach(chambre => {
             const carte = document.createElement('article');
             carte.className = 'chambre-card';
 
             const type = String(chambre.type || '').toLowerCase();
+
             let image = '/images/st.jpeg';
 
             if (type.includes('delux')) {
@@ -211,19 +258,32 @@ async function chargerChambres(): Promise<void> {
                 'disponible';
 
             carte.innerHTML = `
-                <img src="\${image}" alt="Chambre \${chambre.type}">
+                <img src="${image}"
+                    alt="Chambre ${echapperHTML(chambre.type)}">
+
                 <div class="chambre-info">
-                    <h3>\${chambre.type}</h3>
-                    <p>\${chambre.description || ''}</p>
-                    <p><strong>Numéro :</strong> \${chambre.numero}</p>
-                    <p><strong>Prix :</strong>
-                        \${formaterMontant(Number(chambre.prix))} / nuit
+                    <h3>${echapperHTML(chambre.type)}</h3>
+
+                    <p>${echapperHTML(chambre.description)}</p>
+
+                    <p>
+                        <strong>Numéro :</strong>
+                        ${echapperHTML(chambre.numero)}
                     </p>
-                    <p><strong>Disponibilité :</strong>
-                        \${disponible ? 'Disponible' : 'Indisponible'}
+
+                    <p>
+                        <strong>Prix :</strong>
+                        ${formaterMontant(Number(chambre.prix))}
+                        / nuit
                     </p>
+
+                    <p>
+                        <strong>Disponibilité :</strong>
+                        ${disponible ? 'Disponible' : 'Indisponible'}
+                    </p>
+
                     <button class="btn-reserver"
-                        \${disponible ? '' : 'disabled'}>
+                        ${disponible ? '' : 'disabled'}>
                         Réserver cette chambre
                     </button>
                 </div>
@@ -239,9 +299,12 @@ async function chargerChambres(): Promise<void> {
                 element<HTMLParagraphElement>(
                     'chambre-selectionnee'
                 ).textContent =
-                    `Chambre sélectionnée : \${chambre.type} - \${chambre.numero}`;
+                    `Chambre sélectionnée : ${chambre.type} - ${chambre.numero}`;
+
+                messageReservation.textContent = '';
 
                 sectionReservation.hidden = false;
+
                 sectionReservation.scrollIntoView({
                     behavior: 'smooth'
                 });
@@ -259,10 +322,12 @@ async function chargerChambres(): Promise<void> {
 }
 
 // ENREGISTREMENT D'UNE RÉSERVATION
-formulaireReservation.addEventListener('submit', async (event) => {
+formulaireReservation.addEventListener('submit', async event => {
     event.preventDefault();
 
-    const bouton = element<HTMLButtonElement>('btn-reserver');
+    const bouton =
+        element<HTMLButtonElement>('btn-reserver');
+
     const idChambre =
         element<HTMLInputElement>('id_chambre').value;
 
@@ -278,7 +343,11 @@ formulaireReservation.addEventListener('submit', async (event) => {
         return;
     }
 
-    if (arrivee < aujourdHui || depart <= arrivee) {
+    if (
+        arrivee < dateLocale ||
+        !depart ||
+        depart <= arrivee
+    ) {
         afficherMessage(
             messageReservation,
             'Veuillez vérifier les dates de votre séjour.',
@@ -299,11 +368,25 @@ formulaireReservation.addEventListener('submit', async (event) => {
         )
     };
 
+    if (
+        !donnees.nom ||
+        !donnees.email ||
+        !donnees.telephone ||
+        donnees.nombre_personnes < 1
+    ) {
+        afficherMessage(
+            messageReservation,
+            'Veuillez remplir correctement tous les champs.',
+            true
+        );
+        return;
+    }
+
     bouton.disabled = true;
     bouton.textContent = 'Enregistrement...';
 
     try {
-        const reponse = await fetch(`\${API}/reservations\`, {
+        const reponse = await fetch(`${API}/reservations`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -311,7 +394,7 @@ formulaireReservation.addEventListener('submit', async (event) => {
             body: JSON.stringify(donnees)
         });
 
-        const resultat = await reponse.json();
+        const resultat = await lireReponse(reponse);
 
         if (!reponse.ok) {
             throw new Error(
@@ -321,7 +404,9 @@ formulaireReservation.addEventListener('submit', async (event) => {
 
         afficherMessage(
             messageReservation,
-            `Réservation enregistrée avec succès. Référence : ${resultat.id_reservation ?? resultat.reference ?? ''}`
+            `Réservation enregistrée avec succès. Référence : ${
+                resultat.id_reservation ?? resultat.reference ?? ''
+            }`
         );
 
         formulaireReservation.reset();
@@ -350,7 +435,7 @@ formulaireReservation.addEventListener('reset', () => {
 // CONSULTATION DES RÉSERVATIONS
 element<HTMLFormElement>(
     'form-recherche-reservations'
-).addEventListener('submit', async (event) => {
+).addEventListener('submit', async event => {
     event.preventDefault();
 
     const email =
@@ -371,7 +456,7 @@ element<HTMLFormElement>(
             }
         );
 
-        const resultat = await reponse.json();
+        const resultat = await lireReponse(reponse);
 
         if (!reponse.ok) {
             throw new Error(
@@ -384,7 +469,7 @@ element<HTMLFormElement>(
                 ? resultat
                 : resultat.reservations || [];
 
-        if (!reservations.length) {
+        if (reservations.length === 0) {
             afficherMessage(
                 messageRecherche,
                 'Aucune réservation trouvée.',
@@ -395,22 +480,54 @@ element<HTMLFormElement>(
 
         messageRecherche.textContent = '';
 
-        reservations.forEach((reservation) => {
+        reservations.forEach(reservation => {
             const carte = document.createElement('article');
             carte.className = 'reservation-card';
 
             carte.innerHTML = `
-                <h3>Réservation #${reservation.id_reservation}</h3>
-                <p><strong>Chambre :</strong> ${reservation.numero_chambre}</p>
-                <p><strong>Type :</strong> ${reservation.type_chambre}</p>
-                <p><strong>Arrivée :</strong> ${reservation.date_arrivee}</p>
-                <p><strong>Départ :</strong> ${reservation.date_depart}</p>
-                <p><strong>Personnes :</strong> ${reservation.nombre_personnes}</p>
-                <p><strong>Montant :</strong>
+                <h3>
+                    Réservation #${reservation.id_reservation}
+                </h3>
+
+                <p>
+                    <strong>Chambre :</strong>
+                    ${echapperHTML(reservation.numero_chambre)}
+                </p>
+
+                <p>
+                    <strong>Type :</strong>
+                    ${echapperHTML(reservation.type_chambre)}
+                </p>
+
+                <p>
+                    <strong>Arrivée :</strong>
+                    ${echapperHTML(reservation.date_arrivee)}
+                </p>
+
+                <p>
+                    <strong>Départ :</strong>
+                    ${echapperHTML(reservation.date_depart)}
+                </p>
+
+                <p>
+                    <strong>Personnes :</strong>
+                    ${reservation.nombre_personnes}
+                </p>
+
+                <p>
+                    <strong>Montant :</strong>
                     ${formaterMontant(Number(reservation.montant_total))}
                 </p>
-                <p><strong>Statut :</strong> ${reservation.statut}</p>
-                <button class="btn-annuler">
+
+                <p>
+                    <strong>Statut :</strong>
+                    ${echapperHTML(reservation.statut)}
+                </p>
+
+                <button class="btn-annuler"
+                    ${String(reservation.statut).toLowerCase() === 'annulée'
+                        ? 'disabled'
+                        : ''}>
                     Annuler la réservation
                 </button>
             `;
@@ -419,11 +536,11 @@ element<HTMLFormElement>(
                 carte.querySelector<HTMLButtonElement>('.btn-annuler');
 
             boutonAnnuler?.addEventListener('click', async () => {
-                if (!window.confirm(
+                const confirmation = window.confirm(
                     'Voulez-vous vraiment annuler cette réservation ?'
-                )) {
-                    return;
-                }
+                );
+
+                if (!confirmation) return;
 
                 boutonAnnuler.disabled = true;
 
@@ -444,7 +561,7 @@ element<HTMLFormElement>(
                     );
 
                     const resultatAnnulation =
-                        await annulation.json();
+                        await lireReponse(annulation);
 
                     if (!annulation.ok) {
                         throw new Error(
@@ -491,5 +608,5 @@ element<HTMLFormElement>(
     }
 });
 
-// DÉMARRAGE
+// DÉMARRAGE DE L'APPLICATION
 chargerChambres();
