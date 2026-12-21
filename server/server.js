@@ -95,9 +95,9 @@ app.post('/api/reservations', async (req, res) => {
         date_arrivee,
         date_depart,
         nombre_personnes,
-        mode_paiement
+    
     } = req.body;
-
+const mode_paiement='paiement_arrivee';
     let connexion;
     let transactionActive = false;
 
