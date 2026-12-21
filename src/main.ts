@@ -173,7 +173,7 @@ async function chargerChambres(): Promise<void> {
     listeChambres.innerHTML = '<p>Chargement des chambres...</p>';
 
     try {
-        const reponse = await fetch(\`\${API}/chambres\`);
+        const reponse = await fetch(`\${API}/chambres\`);
 
         if (!reponse.ok) {
             throw new Error('Impossible de récupérer les chambres.');
@@ -210,7 +210,7 @@ async function chargerChambres(): Promise<void> {
                 String(chambre.disponibilite || '').toLowerCase() ===
                 'disponible';
 
-            carte.innerHTML = \`
+            carte.innerHTML = `
                 <img src="\${image}" alt="Chambre \${chambre.type}">
                 <div class="chambre-info">
                     <h3>\${chambre.type}</h3>
@@ -227,7 +227,7 @@ async function chargerChambres(): Promise<void> {
                         Réserver cette chambre
                     </button>
                 </div>
-            \`;
+            `;
 
             const bouton =
                 carte.querySelector<HTMLButtonElement>('.btn-reserver');
@@ -239,7 +239,7 @@ async function chargerChambres(): Promise<void> {
                 element<HTMLParagraphElement>(
                     'chambre-selectionnee'
                 ).textContent =
-                    \`Chambre sélectionnée : \${chambre.type} - \${chambre.numero}\`;
+                    `Chambre sélectionnée : \${chambre.type} - \${chambre.numero}`;
 
                 sectionReservation.hidden = false;
                 sectionReservation.scrollIntoView({
@@ -303,7 +303,7 @@ formulaireReservation.addEventListener('submit', async (event) => {
     bouton.textContent = 'Enregistrement...';
 
     try {
-        const reponse = await fetch(\`\${API}/reservations\`, {
+        const reponse = await fetch(`\${API}/reservations\`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -321,7 +321,7 @@ formulaireReservation.addEventListener('submit', async (event) => {
 
         afficherMessage(
             messageReservation,
-            \`Réservation enregistrée avec succès. Référence : \${resultat.id_reservation ?? resultat.reference ?? ''}\`
+            `Réservation enregistrée avec succès. Référence : ${resultat.id_reservation ?? resultat.reference ?? ''}`
         );
 
         formulaireReservation.reset();
@@ -361,7 +361,7 @@ element<HTMLFormElement>(
 
     try {
         const reponse = await fetch(
-            \`\${API}/reservations/mes-reservations\`,
+            `${API}/reservations/mes-reservations`,
             {
                 method: 'POST',
                 headers: {
@@ -399,21 +399,21 @@ element<HTMLFormElement>(
             const carte = document.createElement('article');
             carte.className = 'reservation-card';
 
-            carte.innerHTML = \`
-                <h3>Réservation #\${reservation.id_reservation}</h3>
-                <p><strong>Chambre :</strong> \${reservation.numero_chambre}</p>
-                <p><strong>Type :</strong> \${reservation.type_chambre}</p>
-                <p><strong>Arrivée :</strong> \${reservation.date_arrivee}</p>
-                <p><strong>Départ :</strong> \${reservation.date_depart}</p>
-                <p><strong>Personnes :</strong> \${reservation.nombre_personnes}</p>
+            carte.innerHTML = `
+                <h3>Réservation #${reservation.id_reservation}</h3>
+                <p><strong>Chambre :</strong> ${reservation.numero_chambre}</p>
+                <p><strong>Type :</strong> ${reservation.type_chambre}</p>
+                <p><strong>Arrivée :</strong> ${reservation.date_arrivee}</p>
+                <p><strong>Départ :</strong> ${reservation.date_depart}</p>
+                <p><strong>Personnes :</strong> ${reservation.nombre_personnes}</p>
                 <p><strong>Montant :</strong>
-                    \${formaterMontant(Number(reservation.montant_total))}
+                    ${formaterMontant(Number(reservation.montant_total))}
                 </p>
-                <p><strong>Statut :</strong> \${reservation.statut}</p>
+                <p><strong>Statut :</strong> ${reservation.statut}</p>
                 <button class="btn-annuler">
                     Annuler la réservation
                 </button>
-            \`;
+            `;
 
             const boutonAnnuler =
                 carte.querySelector<HTMLButtonElement>('.btn-annuler');
@@ -429,7 +429,7 @@ element<HTMLFormElement>(
 
                 try {
                     const annulation = await fetch(
-                        \`\${API}/reservations/annuler\`,
+                        `${API}/reservations/annuler`,
                         {
                             method: 'PATCH',
                             headers: {
