@@ -2,13 +2,16 @@ import './style.css';
 
 const API = '/api';
 
-// Données retournées par l'API Railway.
+// ==========================================
+// INTERFACES
+// ==========================================
+
 interface Chambre {
     idCH: number;
     numero: string;
     type: string;
     description: string;
-    prix: number;
+    prix: number | string;
     disponibilite: string;
 }
 
@@ -26,13 +29,20 @@ interface ReservationClient {
     statut: string;
 }
 
+// ==========================================
+// INITIALISATION
+// ==========================================
+
 const app = document.querySelector<HTMLDivElement>('#app');
 
 if (!app) {
     throw new Error('Élément #app introuvable.');
 }
 
+// ==========================================
 // STRUCTURE HTML
+// ==========================================
+
 app.innerHTML = `
 <header class="navbar">
     <h2>🏨 TOUMAÏ PLACE</h2>
@@ -56,6 +66,7 @@ app.innerHTML = `
     <section class="chambres-section" id="chambres">
         <h2>Nos chambres</h2>
         <p>Choisissez la chambre qui correspond à vos besoins.</p>
+
         <div id="liste-chambres" class="chambres-container">
             <p>Chargement des chambres...</p>
         </div>
@@ -87,6 +98,16 @@ app.innerHTML = `
             <input type="number" id="nombre_personnes"
                 name="nombre_personnes" min="1" value="1" required>
 
+            <label for="mode_paiement">Mode de paiement</label>
+            <select id="mode_paiement" name="mode_paiement" required>
+                <option value="">Choisir un mode de paiement</option>
+                <option value="especes">Espèces</option>
+                <option value="airtel_money">Airtel Money</option>
+                <option value="moov_money">Moov Money</option>
+                <option value="carte_bancaire">Carte bancaire</option>
+                <option value="paiement_arrivee">Paiement à l'arrivée</option>
+            </select>
+
             <button type="submit" id="btn-reserver">
                 Confirmer la réservation
             </button>
@@ -103,7 +124,10 @@ app.innerHTML = `
             <label for="email-recherche">Votre adresse e-mail</label>
             <input type="email" id="email-recherche"
                 placeholder="exemple@email.com" required>
-            <button type="submit">Consulter mes réservations</button>
+
+            <button type="submit" id="btn-rechercher">
+                Consulter mes réservations
+            </button>
         </form>
 
         <div id="liste-reservations"></div>
@@ -119,7 +143,10 @@ app.innerHTML = `
 </footer>
 `;
 
-// RÉCUPÉRATION DES ÉLÉMENTS HTML
+// ==========================================
+// RECUPERATION DES ELEMENTS
+// ==========================================
+
 function element<T extends HTMLElement>(id: string): T {
     const resultat = document.getElementById(id);
 
@@ -154,7 +181,13 @@ const dateArrivee =
 const dateDepart =
     element<HTMLInputElement>('date_depart');
 
-// OUTILS
+const modePaiement =
+    element<HTMLSelectElement>('mode_paiement');
+
+// ==========================================
+// FONCTIONS UTILITAIRES
+// ==========================================
+
 function afficherMessage(
     cible: HTMLElement,
     message: string,
@@ -192,12 +225,16 @@ async function lireReponse(reponse: Response): Promise<any> {
     }
 }
 
+// ==========================================
 // GESTION DES DATES
-const aujourdHui = new Date();
+// ==========================================
+
+const maintenant = new Date();
+
 const dateLocale = [
-    aujourdHui.getFullYear(),
-    String(aujourdHui.getMonth() + 1).padStart(2, '0'),
-    String(aujourdHui.getDate()).padStart(2, '0')
+    maintenant.getFullYear(),
+    String(maintenant.getMonth() + 1).padStart(2, '0'),
+    String(maintenant.getDate()).padStart(2, '0')
 ].join('-');
 
 dateArrivee.min = dateLocale;
@@ -211,21 +248,24 @@ dateArrivee.addEventListener('change', () => {
     }
 });
 
+// ==========================================
 // CHARGEMENT DES CHAMBRES
+// ==========================================
+
 async function chargerChambres(): Promise<void> {
     listeChambres.innerHTML = '<p>Chargement des chambres...</p>';
 
     try {
         const reponse = await fetch(`${API}/chambres`);
-        const chambres: Chambre[] = await lireReponse(reponse);
+        const resultat = await lireReponse(reponse);
 
         if (!reponse.ok) {
             throw new Error(
-                chambres && (chambres as any).message
-                    ? (chambres as any).message
-                    : 'Impossible de récupérer les chambres.'
+                resultat.message || 'Impossible de récupérer les chambres.'
             );
         }
+
+        const chambres: Chambre[] = resultat;
 
         if (!Array.isArray(chambres) || chambres.length === 0) {
             listeChambres.innerHTML =
@@ -273,8 +313,7 @@ async function chargerChambres(): Promise<void> {
 
                     <p>
                         <strong>Prix :</strong>
-                        ${formaterMontant(Number(chambre.prix))}
-                        / nuit
+                        ${formaterMontant(Number(chambre.prix))} / nuit
                     </p>
 
                     <p>
@@ -321,7 +360,10 @@ async function chargerChambres(): Promise<void> {
     }
 }
 
-// ENREGISTREMENT D'UNE RÉSERVATION
+// ==========================================
+// ENREGISTREMENT D'UNE RESERVATION
+// ==========================================
+
 formulaireReservation.addEventListener('submit', async event => {
     event.preventDefault();
 
@@ -365,14 +407,16 @@ formulaireReservation.addEventListener('submit', async event => {
         date_depart: depart,
         nombre_personnes: Number(
             element<HTMLInputElement>('nombre_personnes').value
-        )
+        ),
+        mode_paiement: modePaiement.value
     };
 
     if (
         !donnees.nom ||
         !donnees.email ||
         !donnees.telephone ||
-        donnees.nombre_personnes < 1
+        donnees.nombre_personnes < 1 ||
+        !donnees.mode_paiement
     ) {
         afficherMessage(
             messageReservation,
@@ -402,11 +446,14 @@ formulaireReservation.addEventListener('submit', async event => {
             );
         }
 
+        const reference =
+            resultat.id_reservation ??
+            resultat.reservation?.id_reservation ??
+            '';
+
         afficherMessage(
             messageReservation,
-            `Réservation enregistrée avec succès. Référence : ${
-                resultat.id_reservation ?? resultat.reference ?? ''
-            }`
+            `Réservation enregistrée avec succès. Référence : ${reference}`
         );
 
         formulaireReservation.reset();
@@ -430,19 +477,30 @@ formulaireReservation.addEventListener('submit', async event => {
 
 formulaireReservation.addEventListener('reset', () => {
     element<HTMLInputElement>('id_chambre').value = '';
+    dateArrivee.min = dateLocale;
+    dateDepart.min = dateLocale;
 });
 
-// CONSULTATION DES RÉSERVATIONS
-element<HTMLFormElement>(
-    'form-recherche-reservations'
-).addEventListener('submit', async event => {
+// ==========================================
+// CONSULTATION DES RESERVATIONS
+// ==========================================
+
+const formulaireRecherche =
+    element<HTMLFormElement>('form-recherche-reservations');
+
+formulaireRecherche.addEventListener('submit', async event => {
     event.preventDefault();
+
+    const bouton =
+        element<HTMLButtonElement>('btn-rechercher');
 
     const email =
         element<HTMLInputElement>('email-recherche').value.trim();
 
     messageRecherche.textContent = 'Recherche en cours...';
     listeReservations.innerHTML = '';
+
+    bouton.disabled = true;
 
     try {
         const reponse = await fetch(
@@ -483,6 +541,8 @@ element<HTMLFormElement>(
         reservations.forEach(reservation => {
             const carte = document.createElement('article');
             carte.className = 'reservation-card';
+
+            const statut = String(reservation.statut).toLowerCase();
 
             carte.innerHTML = `
                 <h3>
@@ -525,7 +585,7 @@ element<HTMLFormElement>(
                 </p>
 
                 <button class="btn-annuler"
-                    ${String(reservation.statut).toLowerCase() === 'annulée'
+                    ${statut === 'annulee' || statut === 'annulée'
                         ? 'disabled'
                         : ''}>
                     Annuler la réservation
@@ -575,11 +635,9 @@ element<HTMLFormElement>(
                         'Réservation annulée avec succès.'
                     );
 
-                    element<HTMLFormElement>(
-                        'form-recherche-reservations'
-                    ).requestSubmit();
-
                     await chargerChambres();
+
+                    formulaireRecherche.requestSubmit();
 
                 } catch (erreur) {
                     afficherMessage(
@@ -605,8 +663,13 @@ element<HTMLFormElement>(
                 : 'Erreur lors de la recherche.',
             true
         );
+    } finally {
+        bouton.disabled = false;
     }
 });
 
-// DÉMARRAGE DE L'APPLICATION
+// ==========================================
+// LANCEMENT DE L'APPLICATION
+// ==========================================
+
 chargerChambres();
