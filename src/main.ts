@@ -729,12 +729,12 @@ formulaireRecherche.addEventListener('submit', async event => {
 
                 <p>
                     <strong>Arrivée :</strong>
-                    ${echapperHTML(reservation.date_arrivee)}
+                    ${formaterDate(reservation.date_arrivee)}
                 </p>
 
                 <p>
                     <strong>Départ :</strong>
-                    ${echapperHTML(reservation.date_depart)}
+                    ${formaterDate(reservation.date_depart)}
                 </p>
 
                 <p>
@@ -749,7 +749,7 @@ formulaireRecherche.addEventListener('submit', async event => {
 
                 <p>
                     <strong>Statut :</strong>
-                    ${echapperHTML(reservation.statut)}
+                    ${echapperHTML(formaterStatus(reservation.statut))}
                 </p>
 
                 <button type="button" class="btn-annuler"
