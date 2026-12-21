@@ -46,6 +46,7 @@ if (!app) {
 app.innerHTML = `
 <header class="navbar">
     <h2>🏨 TOUMAÏ PLACE</h2>
+
     <nav>
         <a href="#accueil">Accueil</a>
         <a href="#chambres">Nos chambres</a>
@@ -64,11 +65,22 @@ app.innerHTML = `
     </section>
 
     <section class="chambres-section" id="chambres">
-        <h2>Nos chambres</h2>
-        <p>Choisissez la chambre qui correspond à vos besoins.</p>
+        <h2>Nos catégories de chambres</h2>
+        <p>Choisissez la catégorie qui correspond à vos besoins.</p>
 
-        <div id="liste-chambres" class="chambres-container">
-            <p>Chargement des chambres...</p>
+        <div id="liste-categories" class="chambres-container">
+            <p>Chargement des catégories...</p>
+        </div>
+
+        <div id="zone-chambres" hidden>
+            <button type="button" id="btn-retour-categories">
+                ← Retour aux catégories
+            </button>
+
+            <h2 id="titre-categorie"></h2>
+            <p id="description-categorie"></p>
+
+            <div id="liste-chambres" class="chambres-container"></div>
         </div>
     </section>
 
@@ -89,10 +101,12 @@ app.innerHTML = `
             <input type="tel" id="telephone" name="telephone" required>
 
             <label for="date_arrivee">Date d'arrivée</label>
-            <input type="date" id="date_arrivee" name="date_arrivee" required>
+            <input type="date" id="date_arrivee"
+                name="date_arrivee" required>
 
             <label for="date_depart">Date de départ</label>
-            <input type="date" id="date_depart" name="date_depart" required>
+            <input type="date" id="date_depart"
+                name="date_depart" required>
 
             <label for="nombre_personnes">Nombre de personnes</label>
             <input type="number" id="nombre_personnes"
@@ -122,6 +136,7 @@ app.innerHTML = `
 
         <form id="form-recherche-reservations">
             <label for="email-recherche">Votre adresse e-mail</label>
+
             <input type="email" id="email-recherche"
                 placeholder="exemple@email.com" required>
 
@@ -157,8 +172,23 @@ function element<T extends HTMLElement>(id: string): T {
     return resultat as T;
 }
 
+const listeCategories =
+    element<HTMLDivElement>('liste-categories');
+
+const zoneChambres =
+    element<HTMLDivElement>('zone-chambres');
+
 const listeChambres =
     element<HTMLDivElement>('liste-chambres');
+
+const titreCategorie =
+    element<HTMLHeadingElement>('titre-categorie');
+
+const descriptionCategorie =
+    element<HTMLParagraphElement>('description-categorie');
+
+const boutonRetour =
+    element<HTMLButtonElement>('btn-retour-categories');
 
 const formulaireReservation =
     element<HTMLFormElement>('form-reservation');
@@ -225,6 +255,20 @@ async function lireReponse(reponse: Response): Promise<any> {
     }
 }
 
+function obtenirImageCategorie(type: string): string {
+    const nom = type.toLowerCase();
+
+    if (nom.includes('delux')) {
+        return '/images/delux.jpeg';
+    }
+
+    if (nom.includes('premium')) {
+        return '/images/pree.jpeg';
+    }
+
+    return '/images/st.jpeg';
+}
+
 // ==========================================
 // GESTION DES DATES
 // ==========================================
@@ -249,11 +293,197 @@ dateArrivee.addEventListener('change', () => {
 });
 
 // ==========================================
-// CHARGEMENT DES CHAMBRES
+// DONNEES DES CHAMBRES
+// ==========================================
+
+let toutesLesChambres: Chambre[] = [];
+
+// ==========================================
+// AFFICHAGE DES CATEGORIES
+// ==========================================
+
+function afficherCategories(): void {
+    listeCategories.innerHTML = '';
+
+    const types = ['Standard', 'Deluxe', 'Premium'];
+
+    types.forEach(type => {
+        const chambresCategorie = toutesLesChambres.filter(
+            chambre =>
+                String(chambre.type).toLowerCase() === type.toLowerCase()
+        );
+
+        const nombreDisponibles = chambresCategorie.filter(
+            chambre =>
+                String(chambre.disponibilite).toLowerCase() === 'disponible'
+        ).length;
+
+        const prix = chambresCategorie.length > 0
+            ? Number(chambresCategorie[0].prix)
+            : 0;
+
+        const carte = document.createElement('article');
+        carte.className = 'chambre-card categorie-card';
+
+        carte.innerHTML = `
+            <img
+                src="${obtenirImageCategorie(type)}"
+                alt="Catégorie ${type}"
+                loading="lazy"
+            >
+
+            <div class="chambre-info">
+                <h3>${type}</h3>
+
+                <p>
+                    ${
+                        type === 'Standard'
+                            ? 'Chambre confortable et calme.'
+                            : type === 'Deluxe'
+                                ? 'Chambre spacieuse et climatisée.'
+                                : 'Chambre haut de gamme avec tout le confort.'
+                    }
+                </p>
+
+                <p>
+                    <strong>Chambres disponibles :</strong>
+                    ${nombreDisponibles}
+                </p>
+
+                <p>
+                    <strong>À partir de :</strong>
+                    ${formaterMontant(prix)} / nuit
+                </p>
+
+                <button type="button" class="btn-voir-chambres">
+                    Voir les chambres
+                </button>
+            </div>
+        `;
+
+        const bouton = carte.querySelector<HTMLButtonElement>(
+            '.btn-voir-chambres'
+        );
+
+        bouton?.addEventListener('click', () => {
+            afficherChambresCategorie(type);
+        });
+
+        listeCategories.appendChild(carte);
+    });
+}
+
+// ==========================================
+// AFFICHAGE DES TROIS CHAMBRES D'UNE CATEGORIE
+// ==========================================
+
+function afficherChambresCategorie(type: string): void {
+    const chambresCategorie = toutesLesChambres.filter(
+        chambre =>
+            String(chambre.type).toLowerCase() === type.toLowerCase()
+    );
+
+    titreCategorie.textContent = `Chambres ${type}`;
+
+    descriptionCategorie.textContent =
+        `Découvrez nos chambres ${type} et choisissez celle qui vous convient.`;
+
+    listeChambres.innerHTML = '';
+
+    if (chambresCategorie.length === 0) {
+        listeChambres.innerHTML =
+            '<p>Aucune chambre dans cette catégorie.</p>';
+    }
+
+    chambresCategorie.forEach(chambre => {
+        const carte = document.createElement('article');
+        carte.className = 'chambre-card';
+
+        const disponible =
+            String(chambre.disponibilite).toLowerCase() === 'disponible';
+
+        carte.innerHTML = `
+            <div class="chambre-info">
+                <h3>${echapperHTML(chambre.type)}</h3>
+
+                <p>${echapperHTML(chambre.description)}</p>
+
+                <p>
+                    <strong>Numéro :</strong>
+                    ${echapperHTML(chambre.numero)}
+                </p>
+
+                <p>
+                    <strong>Prix :</strong>
+                    ${formaterMontant(Number(chambre.prix))} / nuit
+                </p>
+
+                <p>
+                    <strong>Disponibilité :</strong>
+                    ${disponible ? 'Disponible' : 'Indisponible'}
+                </p>
+
+                <button type="button" class="btn-reserver"
+                    ${disponible ? '' : 'disabled'}>
+                    Réserver cette chambre
+                </button>
+            </div>
+        `;
+
+        const bouton = carte.querySelector<HTMLButtonElement>(
+            '.btn-reserver'
+        );
+
+        bouton?.addEventListener('click', () => {
+            element<HTMLInputElement>('id_chambre').value =
+                String(chambre.idCH);
+
+            element<HTMLParagraphElement>(
+                'chambre-selectionnee'
+            ).textContent =
+                `Chambre sélectionnée : ${chambre.type} - ${chambre.numero}`;
+
+            messageReservation.textContent = '';
+
+            sectionReservation.hidden = false;
+
+            sectionReservation.scrollIntoView({
+                behavior: 'smooth'
+            });
+        });
+
+        listeChambres.appendChild(carte);
+    });
+
+    listeCategories.hidden = true;
+    zoneChambres.hidden = false;
+
+    zoneChambres.scrollIntoView({
+        behavior: 'smooth'
+    });
+}
+
+// ==========================================
+// RETOUR AUX CATEGORIES
+// ==========================================
+
+boutonRetour.addEventListener('click', () => {
+    zoneChambres.hidden = true;
+    listeCategories.hidden = false;
+
+    sectionReservation.hidden = true;
+
+    listeCategories.scrollIntoView({
+        behavior: 'smooth'
+    });
+});
+
+// ==========================================
+// CHARGEMENT DES CHAMBRES DEPUIS MYSQL
 // ==========================================
 
 async function chargerChambres(): Promise<void> {
-    listeChambres.innerHTML = '<p>Chargement des chambres...</p>';
+    listeCategories.innerHTML = '<p>Chargement des catégories...</p>';
 
     try {
         const reponse = await fetch(`${API}/chambres`);
@@ -265,97 +495,21 @@ async function chargerChambres(): Promise<void> {
             );
         }
 
-        const chambres: Chambre[] = resultat;
-
-        if (!Array.isArray(chambres) || chambres.length === 0) {
-            listeChambres.innerHTML =
-                '<p>Aucune chambre enregistrée.</p>';
-            return;
+        if (!Array.isArray(resultat)) {
+            throw new Error('Les données des chambres sont invalides.');
         }
 
-        listeChambres.innerHTML = '';
+        toutesLesChambres = resultat;
 
-        chambres.forEach(chambre => {
-            const carte = document.createElement('article');
-            carte.className = 'chambre-card';
+        afficherCategories();
 
-            const type = String(chambre.type || '').toLowerCase();
-
-            let image = '/images/st.jpeg';
-
-            if (type.includes('delux')) {
-                image = '/images/delux.jpeg';
-            } else if (
-                type.includes('premium') ||
-                type.includes('présidentiel') ||
-                type.includes('presidentiel')
-            ) {
-                image = '/images/pree.jpeg';
-            }
-
-            const disponible =
-                String(chambre.disponibilite || '').toLowerCase() ===
-                'disponible';
-
-            carte.innerHTML = `
-                <img src="${image}"
-                    alt="Chambre ${echapperHTML(chambre.type)}">
-
-                <div class="chambre-info">
-                    <h3>${echapperHTML(chambre.type)}</h3>
-
-                    <p>${echapperHTML(chambre.description)}</p>
-
-                    <p>
-                        <strong>Numéro :</strong>
-                        ${echapperHTML(chambre.numero)}
-                    </p>
-
-                    <p>
-                        <strong>Prix :</strong>
-                        ${formaterMontant(Number(chambre.prix))} / nuit
-                    </p>
-
-                    <p>
-                        <strong>Disponibilité :</strong>
-                        ${disponible ? 'Disponible' : 'Indisponible'}
-                    </p>
-
-                    <button class="btn-reserver"
-                        ${disponible ? '' : 'disabled'}>
-                        Réserver cette chambre
-                    </button>
-                </div>
-            `;
-
-            const bouton =
-                carte.querySelector<HTMLButtonElement>('.btn-reserver');
-
-            bouton?.addEventListener('click', () => {
-                element<HTMLInputElement>('id_chambre').value =
-                    String(chambre.idCH);
-
-                element<HTMLParagraphElement>(
-                    'chambre-selectionnee'
-                ).textContent =
-                    `Chambre sélectionnée : ${chambre.type} - ${chambre.numero}`;
-
-                messageReservation.textContent = '';
-
-                sectionReservation.hidden = false;
-
-                sectionReservation.scrollIntoView({
-                    behavior: 'smooth'
-                });
-            });
-
-            listeChambres.appendChild(carte);
-        });
+        zoneChambres.hidden = true;
+        listeCategories.hidden = false;
 
     } catch (erreur) {
         console.error('Erreur chargement chambres :', erreur);
 
-        listeChambres.innerHTML =
+        listeCategories.innerHTML =
             '<p>Erreur lors du chargement des chambres. Réessayez plus tard.</p>';
     }
 }
@@ -584,7 +738,7 @@ formulaireRecherche.addEventListener('submit', async event => {
                     ${echapperHTML(reservation.statut)}
                 </p>
 
-                <button class="btn-annuler"
+                <button type="button" class="btn-annuler"
                     ${statut === 'annulee' || statut === 'annulée'
                         ? 'disabled'
                         : ''}>
@@ -613,8 +767,7 @@ formulaireRecherche.addEventListener('submit', async event => {
                                 'Content-Type': 'application/json'
                             },
                             body: JSON.stringify({
-                                id_reservation:
-                                    reservation.id_reservation,
+                                reference: reservation.id_reservation,
                                 email
                             })
                         }
