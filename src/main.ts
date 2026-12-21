@@ -226,7 +226,21 @@ function afficherMessage(
     cible.textContent = message;
     cible.style.color = erreur ? '#c0392b' : '#16803c';
 }
+function formaterDate(date: string): string {
+    const valeur = date.slice(0, 10);
+    const [annee, mois, jour] = valeur.split('-');
+    return `${jour}/${mois}/${annee}`;
+}
 
+function formaterStatut(statut: string): string {
+    const statuts: Record<string, string> = {
+        en_attente: 'En attente',
+        confirmee: 'Confirmée',
+        annulee: 'Annulée'
+    };
+
+    return statuts[statut.toLowerCase()] || statut;
+}
 function formaterMontant(montant: number): string {
     return new Intl.NumberFormat('fr-FR').format(montant) + ' FCFA';
 }
